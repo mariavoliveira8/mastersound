@@ -7,14 +7,17 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/CSS/estilos-dashboard.css">
   <style>
-    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-    .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
-    .form-group.full { grid-column: 1 / -1; }
-    .form-group label { font-size: 0.85rem; font-weight: 600; color: #1e293b; }
+    .form-container { max-width: 680px; margin: 0 auto; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+    .form-group label { font-size: 0.85rem; font-weight: 600; color: #1e293b; display: flex; justify-content: space-between; }
+    .char-counter { font-size: 0.75rem; font-weight: 500; color: #64748b; }
     .form-group input {
-      padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem; outline: none;
+      padding: 11px 14px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.92rem; font-family: inherit; outline: none;
     }
     .form-group input:focus { border-color: #0A7E66; }
+    .alert-erro { background: #fee2e2; color: #991b1b; padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; font-size: 0.9rem; font-weight: 500; }
+    @media (max-width: 640px) { .form-row { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
@@ -34,6 +37,7 @@
           <a href="/dashboard">Dashboard</a>
           <a href="/produtos">Produtos</a>
           <a href="/categorias">Categorias</a>
+          <a href="/movimentacoes">Movimentações</a>
           <a href="/usuarios" class="active">Usuários</a>
           <a href="/" target="_blank">Ver Site</a>
           <a href="/admin" class="btn-sair">Sair</a>
@@ -43,13 +47,19 @@
   </header>
 
   <main class="main-content">
-    <div class="card-box" style="max-width: 700px; margin: 0 auto;">
+    <div class="card-box form-container">
       <div class="card-box-header">
-        <h1 style="font-size: 1.4rem; color: #0f172a;"><%= usuario ? 'Editar Usuário' : 'Cadastrar Novo Usuário' %></h1>
-        <a href="/usuarios" style="color: #64748b; text-decoration: none; font-size: 0.88rem;">← Voltar</a>
+        <h1 style="font-size: 1.4rem; color: #0f172a;">
+          <%= usuario ? 'Editar Usuário' : 'Novo Usuário' %>
+        </h1>
+        <a href="/usuarios" style="color: #64748b; text-decoration: none; font-size: 0.9rem;">← Voltar</a>
       </div>
 
-      <%
+      <% if (typeof erro !== 'undefined' && erro) { %>
+        <div class="alert-erro"><%= erro %></div>
+      <% } %>
+
+      <% 
         let dataFormatada = '';
         if (usuario && usuario.data_nascimento) {
           const d = new Date(usuario.data_nascimento);
@@ -60,39 +70,72 @@
       %>
 
       <form action="<%= usuario ? '/usuarios/editar/' + usuario.id : '/usuarios/novo' %>" method="POST">
-        <div class="form-grid">
-          <div class="form-group full">
-            <label for="nome">Nome Completo:</label>
-            <input type="text" id="nome" name="nome" value="<%= usuario ? usuario.nome : '' %>" required>
-          </div>
+        <div class="form-group">
+          <label for="nome">Nome Completo:</label>
+          <input type="text" id="nome" name="nome" maxlength="80" value="<%= usuario ? usuario.nome : '' %>" required>
+        </div>
 
-          <div class="form-group full">
-            <label for="email">E-mail de Acesso:</label>
-            <input type="email" id="email" name="email" value="<%= usuario ? usuario.email : '' %>" required>
-          </div>
+        <div class="form-group">
+          <label for="email">E-mail de Acesso:</label>
+          <input type="email" id="email" name="email" maxlength="100" value="<%= usuario ? usuario.email : '' %>" required>
+        </div>
 
+        <div class="form-row">
           <div class="form-group">
             <label for="cpf">CPF:</label>
-            <input type="text" id="cpf" name="cpf" placeholder="00000000000" value="<%= usuario ? usuario.cpf : '' %>" required>
+            <input type="text" id="cpf" name="cpf" maxlength="14" inputmode="numeric" placeholder="000.000.000-00" value="<%= usuario ? (usuario.cpf || '') : '' %>" oninput="mascaraCPF(this)" required>
           </div>
-
           <div class="form-group">
             <label for="data_nascimento">Data de Nascimento:</label>
-            <input type="date" id="data_nascimento" name="data_nascimento" value="<%= dataFormatada %>" required>
-          </div>
-
-          <div class="form-group full">
-            <label for="senha">Senha:</label>
-            <input type="password" id="senha" name="senha" value="<%= usuario ? usuario.senha : '' %>" required>
+            <input type="date" id="data_nascimento" name="data_nascimento" value="<%= dataFormatada %>">
           </div>
         </div>
 
-        <button type="submit" class="btn-novo" style="border:none; cursor:pointer; width:100%; padding:12px; font-size:0.95rem; margin-top:8px;">
+        <div class="form-group">
+          <label for="senha">
+            <span>Senha (máx. 8 caracteres):</span>
+            <span class="char-counter" id="contadorSenha">0/8</span>
+          </label>
+          <input type="password" id="senha" name="senha" maxlength="8" value="<%= usuario ? (usuario.senha || '').slice(0, 8) : '' %>" oninput="atualizarContadorSenha()" required>
+        </div>
+
+        <button type="submit" class="btn-novo" style="width: 100%; border: none; cursor: pointer; padding: 13px; font-size: 0.95rem;">
           <%= usuario ? 'Salvar Alterações' : 'Cadastrar Usuário' %>
         </button>
       </form>
     </div>
   </main>
+
+  <footer class="footer">
+    © 2026 Master Sound - Sistema de Gerenciamento Administrativo
+  </footer>
+
+  <script>
+    function mascaraCPF(campo) {
+      let valor = campo.value.replace(/\D/g, '');
+      if (valor.length > 11) valor = valor.slice(0, 11);
+
+      valor = valor.replace(/(\d{3})(\d)/, '$1.$2');
+      valor = valor.replace(/(\d{3})(\d)/, '$1.$2');
+      valor = valor.replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+
+      campo.value = valor;
+    }
+
+    function atualizarContadorSenha() {
+      const campo = document.getElementById('senha');
+      const contador = document.getElementById('contadorSenha');
+      contador.textContent = campo.value.length + '/8';
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const campoCpf = document.getElementById('cpf');
+      if (campoCpf && campoCpf.value) {
+        mascaraCPF(campoCpf);
+      }
+      atualizarContadorSenha();
+    });
+  </script>
 
 </body>
 </html>

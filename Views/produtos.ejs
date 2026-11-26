@@ -3,9 +3,51 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Produtos - Master Sound</title>
+  <title>Gerenciar Produtos - Master Sound</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/CSS/estilos-dashboard.css">
+  <style>
+    .estoque-ok { color: #166534; font-weight: 700; white-space: nowrap; }
+    .estoque-zero { color: #991b1b; font-weight: 700; white-space: nowrap; }
+    .col-nowrap { white-space: nowrap; }
+    .col-texto-curto {
+      max-width: 190px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .acoes-grupo {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .btn-editar {
+      background-color: #0284c7;
+      color: #ffffff;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-decoration: none;
+      display: inline-block;
+      transition: background 0.2s;
+    }
+    .btn-editar:hover { background-color: #0369a1; }
+    .btn-excluir {
+      background-color: #dc2626;
+      color: #ffffff;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      display: inline-block;
+      transition: background 0.2s;
+    }
+    .btn-excluir:hover { background-color: #b91c1c; }
+  </style>
 </head>
 <body>
 
@@ -16,17 +58,15 @@
           <img src="/IMG/uploud/logoms.png" alt="Master Sound">
           <span>MASTER SOUND</span>
         </a>
-        <div class="user-welcome">
-          Bem-vindo, <strong>Administrador</strong>
-        </div>
+        <div class="user-welcome">Bem-vindo, <strong>Administrador</strong></div>
       </div>
-
       <div class="topbar-nav">
         <span class="panel-title">Painel Administrativo</span>
         <nav class="nav-menu">
           <a href="/dashboard">Dashboard</a>
           <a href="/produtos" class="active">Produtos</a>
           <a href="/categorias">Categorias</a>
+          <a href="/movimentacoes">Movimentações</a>
           <a href="/usuarios">Usuários</a>
           <a href="/" target="_blank">Ver Site</a>
           <a href="/admin" class="btn-sair">Sair</a>
@@ -39,47 +79,62 @@
     <div class="card-box">
       <div class="card-box-header">
         <div>
-          <h1 style="font-size: 1.5rem; color: #0f172a;">Gerenciar Produtos</h1>
-          <p style="font-size: 0.88rem; color: #64748b;">Cadastre, edite ou remova os discos e equipamentos da loja.</p>
+          <h1 style="font-size: 1.4rem; color: #0f172a;">Gerenciar Produtos</h1>
+          <p style="color: #64748b; font-size: 0.88rem; margin-top: 4px;">Cadastre, edite e acompanhe o estoque dos produtos da Master Sound.</p>
         </div>
         <a href="/produtos/novo" class="btn-novo">+ Novo Produto</a>
       </div>
 
-      <div class="table-wrapper">
-        <table>
-          <thead>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>NOME</th>
+            <th>MODELO / MARCA</th>
+            <th>PREÇO</th>
+            <th>ESTOQUE</th>
+            <th>TIPO</th>
+            <th>AÇÕES</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if (produtos.length === 0) { %>
             <tr>
-              <th>ID</th>
-              <th>Produto</th>
-              <th>Modelo / Marca</th>
-              <th>Tipo</th>
-              <th>Preço</th>
-              <th>Ações</th>
+              <td colspan="7" style="text-align: center; color: #64748b; padding: 24px;">Nenhum produto cadastrado ainda.</td>
             </tr>
-          </thead>
-          <tbody>
-            <% produtos.forEach(function(item) { %>
+          <% } else { %>
+            <% produtos.forEach(p => { %>
+              <% const qtdEstoque = Number(p.estoque) || 0; %>
               <tr>
-                <td>#<%= item.id %></td>
-                <td><strong><%= item.nome %></strong></td>
-                <td><%= item.modelo %> • <%= item.marca %></td>
-                <td><span class="badge-cat"><%= item.tipos || item.categoria_nome || 'Geral' %></span></td>
-                <td>R$ <%= Number(item.preco).toFixed(2).replace('.', ',') %></td>
-                <td style="display: flex; gap: 8px;">
-                  <a href="/produtos/editar/<%= item.id %>" style="background:#0284c7; color:#fff; padding:6px 10px; border-radius:5px; text-decoration:none; font-size:0.8rem; font-weight:600;">Editar</a>
-                  <form action="/produtos/excluir/<%= item.id %>" method="POST" onsubmit="return confirm('Deseja realmente excluir este produto?');">
-                    <button type="submit" style="background:#dc2626; color:#fff; border:none; padding:6px 10px; border-radius:5px; cursor:pointer; font-size:0.8rem; font-weight:600;">Excluir</button>
-                  </form>
+                <td class="col-nowrap">#<%= p.id %></td>
+                <td class="col-texto-curto" title="<%= p.nome %>"><strong><%= p.nome %></strong></td>
+                <td class="col-texto-curto" title="<%= (p.modelo || '-') + ' / ' + (p.marca || '-') %>"><%= p.modelo || '-' %> / <%= p.marca || '-' %></td>
+                <td class="col-nowrap">R$ <%= Number(p.preco).toFixed(2).replace('.', ',') %></td>
+                <td class="col-nowrap">
+                  <% if (qtdEstoque > 0) { %>
+                    <span class="estoque-ok"><%= qtdEstoque %> un.</span>
+                  <% } else { %>
+                    <span class="estoque-zero">0 un.</span>
+                  <% } %>
+                </td>
+                <td class="col-texto-curto" title="<%= p.categoria_nome || 'Sem categoria' %>"><span class="badge-categoria"><%= p.categoria_nome || 'Sem categoria' %></span></td>
+                <td>
+                  <div class="acoes-grupo">
+                    <a href="/produtos/editar/<%= p.id %>" class="btn-editar">Editar</a>
+                    <form action="/produtos/excluir/<%= p.id %>" method="POST" style="margin:0;" onsubmit="return confirm('Tem certeza que deseja excluir este produto?');">
+                      <button type="submit" class="btn-excluir">Excluir</button>
+                    </form>
+                  </div>
                 </td>
               </tr>
-            <% }); %>
-          </tbody>
-        </table>
-      </div>
+            <% }) %>
+          <% } %>
+        </tbody>
+      </table>
     </div>
   </main>
 
-  <footer class="admin-footer">
+  <footer class="footer">
     © 2026 Master Sound - Sistema de Gerenciamento Administrativo
   </footer>
 

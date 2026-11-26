@@ -3,13 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dashboard - Master Sound</title>
+  <title>Dashboard Administrativo - Master Sound</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/CSS/estilos-dashboard.css">
+  <style>
+    .status-ok { color: #166534; font-weight: 600; }
+    .status-zero { color: #991b1b; font-weight: 600; }
+    .kpi-link { text-decoration: none; color: inherit; display: block; transition: transform 0.15s; }
+    .kpi-link:hover { transform: translateY(-2px); }
+  </style>
 </head>
 <body>
 
-  <!-- CABEÇALHO DO PAINEL -->
   <header class="topbar">
     <div class="topbar-container">
       <div class="topbar-top">
@@ -17,17 +22,15 @@
           <img src="/IMG/uploud/logoms.png" alt="Master Sound">
           <span>MASTER SOUND</span>
         </a>
-        <div class="user-welcome">
-          Bem-vindo, <strong><%= (typeof usuario !== 'undefined' && usuario) ? usuario.nome : 'Administrador' %></strong>
-        </div>
+        <div class="user-welcome">Bem-vindo, <strong><%= usuario.nome %></strong></div>
       </div>
-
       <div class="topbar-nav">
         <span class="panel-title">Painel Administrativo</span>
         <nav class="nav-menu">
           <a href="/dashboard" class="active">Dashboard</a>
           <a href="/produtos">Produtos</a>
           <a href="/categorias">Categorias</a>
+          <a href="/movimentacoes">Movimentações</a>
           <a href="/usuarios">Usuários</a>
           <a href="/" target="_blank">Ver Site</a>
           <a href="/admin" class="btn-sair">Sair</a>
@@ -36,127 +39,158 @@
     </div>
   </header>
 
-  <!-- CONTEÚDO PRINCIPAL -->
   <main class="main-content">
-    <div class="page-header">
-      <h1>Dashboard</h1>
-      <p>Visão geral do catálogo, estoque e usuários do sistema Master Sound.</p>
+    <div style="margin-bottom: 24px;">
+      <h1 style="font-size: 1.6rem; color: #0f172a;">Dashboard</h1>
+      <p style="color: #64748b; font-size: 0.9rem; margin-top: 4px;">Visão geral em tempo real do catálogo, categorias, estoque e movimentações da Master Sound.</p>
     </div>
 
-    <!-- INDICADORES GERAIS -->
-    <h2 class="section-title">Indicadores Gerais</h2>
+    <h2 style="font-size: 1rem; color: #1e293b; margin-bottom: 12px;">Indicadores Gerais</h2>
     <div class="kpi-grid">
-      <div class="kpi-card">
-        <div class="kpi-label">Produtos Cadastrados</div>
-        <div class="kpi-value"><%= typeof totalProdutos !== 'undefined' ? totalProdutos : 0 %></div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Categorias</div>
-        <div class="kpi-value"><%= typeof totalCategorias !== 'undefined' ? totalCategorias : 0 %></div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Pedidos no Mês</div>
-        <div class="kpi-value">12</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Usuários Ativos</div>
-        <div class="kpi-value"><%= typeof totalUsuarios !== 'undefined' ? totalUsuarios : 1 %></div>
-      </div>
+      <a href="/produtos" class="kpi-link">
+        <div class="kpi-card">
+          <span class="kpi-label">Produtos Cadastrados</span>
+          <span class="kpi-value"><%= totalProdutos %></span>
+        </div>
+      </a>
+      <a href="/categorias" class="kpi-link">
+        <div class="kpi-card">
+          <span class="kpi-label">Categorias</span>
+          <span class="kpi-value"><%= totalCategorias %></span>
+        </div>
+      </a>
+      <a href="/movimentacoes" class="kpi-link">
+        <div class="kpi-card">
+          <span class="kpi-label">Itens em Estoque</span>
+          <span class="kpi-value"><%= estoqueTotal %></span>
+        </div>
+      </a>
+      <a href="/usuarios" class="kpi-link">
+        <div class="kpi-card">
+          <span class="kpi-label">Usuários Ativos</span>
+          <span class="kpi-value"><%= totalUsuarios %></span>
+        </div>
+      </a>
     </div>
 
-    <!-- TABELA DE PRODUTOS -->
-    <div class="card-box">
+    <div class="card-box" style="margin-top: 24px;">
       <div class="card-box-header">
-        <h2 class="section-title" style="margin-bottom: 0;">Produtos em Destaque no Catálogo</h2>
+        <h2 style="font-size: 1.15rem; color: #0f172a;">Categorias do Catálogo</h2>
+        <a href="/categorias" class="btn-novo">Gerenciar Categorias</a>
+      </div>
+
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>CATEGORIA</th>
+            <th>DESCRIÇÃO</th>
+            <th>PRODUTOS VINCULADOS</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if (!categorias || categorias.length === 0) { %>
+            <tr>
+              <td colspan="3" style="text-align: center; color: #64748b; padding: 20px;">Nenhuma categoria cadastrada ainda.</td>
+            </tr>
+          <% } else { %>
+            <% categorias.forEach(cat => { %>
+              <% const qtdProdutosCat = produtos.filter(p => p.tipos === cat.nome).length; %>
+              <tr>
+                <td><strong><%= cat.nome %></strong></td>
+                <td><%= cat.descricao || '-' %></td>
+                <td><span class="badge-categoria"><%= qtdProdutosCat %> produto(s)</span></td>
+              </tr>
+            <% }) %>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card-box" style="margin-top: 24px;">
+      <div class="card-box-header">
+        <h2 style="font-size: 1.15rem; color: #0f172a;">Produtos em Destaque no Catálogo</h2>
         <a href="/produtos" class="btn-novo">Gerenciar Produtos</a>
       </div>
 
-      <div class="table-wrapper">
-        <table>
-          <thead>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>PRODUTO</th>
+            <th>CATEGORIA</th>
+            <th>PREÇO</th>
+            <th>STATUS DE ESTOQUE</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if (produtos.length === 0) { %>
             <tr>
-              <th>Produto</th>
-              <th>Categoria</th>
-              <th>Preço</th>
-              <th>Status</th>
+              <td colspan="4" style="text-align: center; color: #64748b; padding: 20px;">Nenhum produto cadastrado ainda.</td>
             </tr>
-          </thead>
-          <tbody>
-            <% if (typeof produtos !== 'undefined' && produtos.length > 0) { %>
-              <% produtos.forEach(function(item) { %>
-                <tr>
-                  <td><strong><%= item.nome %></strong></td>
-                  <td><span class="badge-cat"><%= item.tipos || 'Vinil' %></span></td>
-                  <td>R$ <%= Number(item.preco).toFixed(2).replace('.', ',') %></td>
-                  <td>Disponível</td>
-                </tr>
-              <% }); %>
-            <% } else { %>
+          <% } else { %>
+            <% produtos.forEach(p => { %>
+              <% const qtdEstoque = Number(p.estoque) || 0; %>
               <tr>
-                <td><strong>Rumours - Fleetwood Mac</strong></td>
-                <td><span class="badge-cat">Vinil Clássico</span></td>
-                <td>R$ 599,00</td>
-                <td>Disponível</td>
+                <td><strong><%= p.nome %></strong></td>
+                <td><span class="badge-categoria"><%= p.tipos || 'Geral' %></span></td>
+                <td>R$ <%= Number(p.preco).toFixed(2).replace('.', ',') %></td>
+                <td>
+                  <% if (qtdEstoque > 0) { %>
+                    <span class="status-ok">Disponível (<%= qtdEstoque %> un.)</span>
+                  <% } else { %>
+                    <span class="status-zero">Sem estoque (0 un.)</span>
+                  <% } %>
+                </td>
               </tr>
-              <tr>
-                <td><strong>Discos Variados</strong></td>
-                <td><span class="badge-cat">Acervo</span></td>
-                <td>R$ 180,00</td>
-                <td>Disponível</td>
-              </tr>
-              <tr>
-                <td><strong>Acessórios de Som</strong></td>
-                <td><span class="badge-cat">Equipamentos</span></td>
-                <td>R$ 250,00</td>
-                <td>Disponível</td>
-              </tr>
-              <tr>
-                <td><strong>Instrumentos Musicais</strong></td>
-                <td><span class="badge-cat">Instrumentos</span></td>
-                <td>R$ 1.200,00</td>
-                <td>Disponível</td>
-              </tr>
-            <% } %>
-          </tbody>
-        </table>
-      </div>
+            <% }) %>
+          <% } %>
+        </tbody>
+      </table>
     </div>
 
-    <!-- RESUMO DO SISTEMA -->
-    <h2 class="section-title">Resumo do Sistema</h2>
-    <div class="summary-grid">
-      <div class="summary-card">
-        <h3>Mais Procurados</h3>
-        <ul class="summary-list">
-          <li><span>1. Rumours - Fleetwood Mac</span> <strong>8 vendas</strong></li>
-          <li><span>2. Queen - Greatest Hits</span> <strong>6 vendas</strong></li>
-          <li><span>3. Vitrola Vintage Marrom</span> <strong>4 vendas</strong></li>
-          <li><span>4. Caixa de Som Acústica</span> <strong>3 vendas</strong></li>
-        </ul>
+    <div class="card-box" style="margin-top: 24px;">
+      <div class="card-box-header">
+        <h2 style="font-size: 1.15rem; color: #0f172a;">Últimas Movimentações de Estoque</h2>
+        <a href="/movimentacoes" class="btn-novo">Gerenciar Movimentações</a>
       </div>
 
-      <div class="summary-card">
-        <h3>Pedidos por Status</h3>
-        <ul class="summary-list">
-          <li><span>Confirmados</span> <strong>9</strong></li>
-          <li><span>Pendentes</span> <strong>2</strong></li>
-          <li><span>Cancelados</span> <strong>1</strong></li>
-        </ul>
-      </div>
-
-      <div class="summary-card">
-        <h3>Produtos por Categoria</h3>
-        <ul class="summary-list">
-          <li><span>Vinil Clássico</span> <strong>6</strong></li>
-          <li><span>MPB & Nacional</span> <strong>4</strong></li>
-          <li><span>Equipamentos</span> <strong>3</strong></li>
-          <li><span>Instrumentos</span> <strong>2</strong></li>
-        </ul>
-      </div>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>DATA / HORA</th>
+            <th>PRODUTO</th>
+            <th>TIPO</th>
+            <th>QUANTIDADE</th>
+            <th>OBSERVAÇÃO</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if (!movimentacoes || movimentacoes.length === 0) { %>
+            <tr>
+              <td colspan="5" style="text-align: center; color: #64748b; padding: 20px;">Nenhuma movimentação registrada ainda.</td>
+            </tr>
+          <% } else { %>
+            <% movimentacoes.forEach(m => { %>
+              <tr>
+                <td><%= new Date(m.data_movimentacao).toLocaleString('pt-BR') %></td>
+                <td><strong><%= m.produto_nome %></strong></td>
+                <td>
+                  <% if (m.tipo === 'ENTRADA') { %>
+                    <span class="status-ok">ENTRADA</span>
+                  <% } else { %>
+                    <span class="status-zero">SAÍDA</span>
+                  <% } %>
+                </td>
+                <td><strong><%= m.tipo === 'ENTRADA' ? '+' : '-' %><%= m.quantidade %> un.</strong></td>
+                <td><%= m.observacao || '-' %></td>
+              </tr>
+            <% }) %>
+          <% } %>
+        </tbody>
+      </table>
     </div>
   </main>
 
-  <footer class="admin-footer">
+  <footer class="footer">
     © 2026 Master Sound - Sistema de Gerenciamento Administrativo
   </footer>
 

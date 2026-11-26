@@ -7,12 +7,15 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/CSS/estilos-dashboard.css">
   <style>
-    .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
-    .form-group label { font-size: 0.85rem; font-weight: 600; color: #1e293b; }
+    .form-container { max-width: 600px; margin: 0 auto; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 18px; }
+    .form-group label { font-size: 0.88rem; font-weight: 600; color: #1e293b; }
     .form-group input, .form-group textarea {
-      padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem; outline: none;
+      padding: 11px 14px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.92rem; font-family: inherit; outline: none;
     }
     .form-group input:focus, .form-group textarea:focus { border-color: #0A7E66; }
+    .char-counter { font-size: 0.78rem; color: #64748b; text-align: right; }
+    .alert-erro { background: #fee2e2; color: #991b1b; padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; font-size: 0.9rem; font-weight: 500; }
   </style>
 </head>
 <body>
@@ -32,6 +35,7 @@
           <a href="/dashboard">Dashboard</a>
           <a href="/produtos">Produtos</a>
           <a href="/categorias" class="active">Categorias</a>
+          <a href="/movimentacoes">Movimentações</a>
           <a href="/usuarios">Usuários</a>
           <a href="/" target="_blank">Ver Site</a>
           <a href="/admin" class="btn-sair">Sair</a>
@@ -41,29 +45,49 @@
   </header>
 
   <main class="main-content">
-    <div class="card-box" style="max-width: 600px; margin: 0 auto;">
+    <div class="card-box form-container">
       <div class="card-box-header">
-        <h1 style="font-size: 1.4rem; color: #0f172a;"><%= categoria ? 'Editar Categoria' : 'Cadastrar Nova Categoria' %></h1>
-        <a href="/categorias" style="color: #64748b; text-decoration: none; font-size: 0.88rem;">← Voltar</a>
+        <h1 style="font-size: 1.4rem; color: #0f172a;">
+          <%= categoria ? 'Editar Categoria' : 'Nova Categoria' %>
+        </h1>
+        <a href="/categorias" style="color: #64748b; text-decoration: none; font-size: 0.9rem;">← Voltar</a>
       </div>
+
+      <% if (typeof erro !== 'undefined' && erro) { %>
+        <div class="alert-erro"><%= erro %></div>
+      <% } %>
 
       <form action="<%= categoria ? '/categorias/editar/' + categoria.id : '/categorias/novo' %>" method="POST">
         <div class="form-group">
-          <label for="nome">Nome da Categoria:</label>
-          <input type="text" id="nome" name="nome" placeholder="Ex: Vinil Clássico, Equipamentos" value="<%= categoria ? categoria.nome : '' %>" required>
+          <label for="nome">Nome da Categoria (máx. 50 caracteres):</label>
+          <input type="text" id="nome" name="nome" maxlength="50" value="<%= categoria ? categoria.nome : '' %>" required>
         </div>
 
         <div class="form-group">
-          <label for="descricao">Descrição:</label>
-          <textarea id="descricao" name="descricao" rows="3"><%= categoria ? categoria.descricao : '' %></textarea>
+          <label for="descricao">Descrição (máx. 100 caracteres):</label>
+          <textarea id="descricao" name="descricao" rows="3" maxlength="100" oninput="atualizarContador()"><%= categoria ? (categoria.descricao || '') : '' %></textarea>
+          <span class="char-counter" id="contador">0 / 100 caracteres</span>
         </div>
 
-        <button type="submit" class="btn-novo" style="border:none; cursor:pointer; width:100%; padding:12px; font-size:0.95rem; margin-top:8px;">
+        <button type="submit" class="btn-novo" style="width: 100%; border: none; cursor: pointer; padding: 13px; font-size: 0.95rem;">
           <%= categoria ? 'Salvar Alterações' : 'Cadastrar Categoria' %>
         </button>
       </form>
     </div>
   </main>
+
+  <footer class="footer">
+    © 2026 Master Sound - Sistema de Gerenciamento Administrativo
+  </footer>
+
+  <script>
+    function atualizarContador() {
+      const campo = document.getElementById('descricao');
+      const contador = document.getElementById('contador');
+      contador.textContent = campo.value.length + ' / 100 caracteres';
+    }
+    atualizarContador();
+  </script>
 
 </body>
 </html>

@@ -27,10 +27,12 @@ app.use(express.static(path.join(__dirname, 'Public')));
 const produtosRoutes = require('./routes/produtosRoutes');
 const categoriasRoutes = require('./routes/categoriasRoutes');
 const usuariosRoutes = require('./routes/usuariosRoutes');
+const movimentacoesRoutes = require('./routes/movimentacoesRoutes');
 
 app.use('/produtos', produtosRoutes);
 app.use('/categorias', categoriasRoutes);
 app.use('/usuarios', usuariosRoutes);
+app.use('/movimentacoes', movimentacoesRoutes);
 
 // Rota Principal (Landing Page)
 app.get('/', async (req, res) => {
@@ -65,12 +67,10 @@ app.get('/api/produtos', async (req, res) => {
 // ROTAS DA ÁREA ADMINISTRATIVA (LOGIN)
 // ==========================================
 
-// Abrir tela de login (/admin ou /login)
 app.get(['/admin', '/login'], (req, res) => {
     res.render('login', { erro: null });
 });
 
-// Validar e-mail e senha no PostgreSQL
 app.post('/login', async (req, res) => {
     const { email, senha } = req.body;
 
@@ -92,25 +92,33 @@ app.post('/login', async (req, res) => {
     }
 });
 
-// Rota do Dashboard após o login
+// Rota do Dashboard após o login (Tempo Real integrado)
 app.get('/dashboard', async (req, res) => {
     try {
         const nome = req.query.nome || 'Administrador';
 
         let produtos = [];
-        let totalCategorias = 0;
+        let categorias = [];
+        let movimentacoes = [];
         let totalUsuarios = 1;
+        let estoqueTotal = 0;
 
         try {
-            const resProd = await db.query('SELECT * FROM produtos ORDER BY id DESC');
+           const resProd = await db.query(`
+                SELECT p.*, c.nome AS categoria_nome
+                FROM produtos p
+                LEFT JOIN categorias c ON p.fk_categoria = c.id
+                ORDER BY p.id DESC
+            `);
             produtos = resProd.rows;
+            estoqueTotal = produtos.reduce((soma, p) => soma + (Number(p.estoque) || 0), 0);
         } catch (e) {
             console.log('Tabela produtos ainda vazia ou não consultada');
         }
 
         try {
-            const resCat = await db.query('SELECT COUNT(*) FROM categorias');
-            totalCategorias = resCat.rows[0].count;
+            const resCat = await db.query('SELECT * FROM categorias ORDER BY id ASC');
+            categorias = resCat.rows;
         } catch (e) {
             console.log('Tabela categorias ainda vazia ou não consultada');
         }
@@ -122,12 +130,28 @@ app.get('/dashboard', async (req, res) => {
             console.log('Usando contagem padrão de usuários');
         }
 
+        try {
+            const resMov = await db.query(`
+                SELECT m.*, p.nome AS produto_nome
+                FROM movimentacoes m
+                INNER JOIN produtos p ON m.fk_produto = p.id
+                ORDER BY m.data_movimentacao DESC, m.id DESC
+                LIMIT 5
+            `);
+            movimentacoes = resMov.rows;
+        } catch (e) {
+            console.log('Tabela movimentacoes ainda vazia');
+        }
+
         res.render('dashboard', {
             usuario: { nome },
             produtos,
+            categorias,
+            movimentacoes,
             totalProdutos: produtos.length,
-            totalCategorias,
-            totalUsuarios
+            totalCategorias: categorias.length,
+            totalUsuarios,
+            estoqueTotal
         });
     } catch (err) {
         console.error('Erro ao carregar dashboard:', err.message);
@@ -135,7 +159,10 @@ app.get('/dashboard', async (req, res) => {
     }
 });
 
-// Iniciar Servidor
+process.on('uncaughtException', (err) => {
+    console.error('Erro capturado (servidor mantido ativo):', err.message);
+});
+
 const server = app.listen(port, () => {
     console.log(`==================================================`);
     console.log(` SERVIDOR ATIVO E RODANDO EM: http://localhost:${port}`);
