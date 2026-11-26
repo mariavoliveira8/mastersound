@@ -1,62 +1,82 @@
-CREATE DATABASE master_sound;
+-- =========================================================================
+-- BANCO DE DADOS COMPLETO: MASTER SOUND
+-- Script unificado com tabelas, relacionamentos (FK) e validações
+-- =========================================================================
 
--- Tabela de Categorias
+-- 1. TABELA DE CATEGORIAS
 CREATE TABLE IF NOT EXISTS categorias (
     id SERIAL PRIMARY KEY,
-    nome VARCHAR(100) NOT NULL,
-    descricao TEXT
+    nome VARCHAR(50) NOT NULL,
+    descricao VARCHAR(150)
 );
 
--- Tabela de Produtos
+-- 2. TABELA DE PRODUTOS (COM CHAVE ESTRANGEIRA PARA CATEGORIAS E ESTOQUE)
 CREATE TABLE IF NOT EXISTS produtos (
     id SERIAL PRIMARY KEY,
-    nome VARCHAR(150) NOT NULL,
-    descricao TEXT,
-    modelo VARCHAR(100),
-    marca VARCHAR(100),
-    preco NUMERIC(10, 2) NOT NULL,
-    fk_categoria INTEGER REFERENCES categorias(id) ON DELETE SET NULL,
-    tipos VARCHAR(100),
-    imagem VARCHAR(255)
+    nome VARCHAR(60) NOT NULL,
+    modelo VARCHAR(40),
+    marca VARCHAR(40),
+    preco NUMERIC(10, 2) NOT NULL CHECK (preco > 0),
+    fk_categoria INTEGER,
+    tipos VARCHAR(40),
+    imagem VARCHAR(150),
+    descricao VARCHAR(120),
+    estoque INTEGER NOT NULL DEFAULT 0 CHECK (estoque >= 0),
+    CONSTRAINT fk_produtos_categoria
+        FOREIGN KEY (fk_categoria)
+        REFERENCES categorias(id)
+        ON DELETE SET NULL
 );
 
--- Tabela de Usuários (Administradores / Operadores)
+-- 3. TABELA DE MOVIMENTAÇÕES DE ESTOQUE (COM CHAVE ESTRANGEIRA PARA PRODUTOS)
+CREATE TABLE IF NOT EXISTS movimentacoes (
+    id SERIAL PRIMARY KEY,
+    fk_produto INTEGER NOT NULL,
+    tipo VARCHAR(10) NOT NULL CHECK (tipo IN ('ENTRADA', 'SAIDA')),
+    quantidade INTEGER NOT NULL CHECK (quantidade > 0),
+    observacao VARCHAR(50),
+    data_movimentacao TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_movimentacoes_produto
+        FOREIGN KEY (fk_produto)
+        REFERENCES produtos(id)
+        ON DELETE RESTRICT
+);
+
+-- 4. TABELA DE USUÁRIOS
 CREATE TABLE IF NOT EXISTS usuarios (
     id SERIAL PRIMARY KEY,
-    nome VARCHAR(150) NOT NULL,
-    email VARCHAR(150) UNIQUE NOT NULL,
+    nome VARCHAR(80) NOT NULL,
+    email VARCHAR(100) UNIQUE NOT NULL,
     cpf VARCHAR(14) NOT NULL,
-    data_nascimento DATE NOT NULL,
-    senha VARCHAR(100) NOT NULL
+    data_nascimento DATE,
+    senha VARCHAR(8) NOT NULL
 );
 
--- Categorias iniciais
-INSERT INTO categorias (nome, descricao) VALUES
-('Vinil Clássico', 'Discos de vinil clássicos nacionais e internacionais'),
-('Equipamentos', 'Vitrolas, caixas de som e acessórios de áudio'),
-('Instrumentos', 'Instrumentos musicais selecionados');
+-- =========================================================================
+-- GARANTIA DE COLUNAS E CHAVES CASO AS TABELAS JÁ EXISTAM NO SEU BANCO
+-- =========================================================================
 
--- Produtos iniciais do catálogo[cite: 4, 5]
-INSERT INTO produtos (nome, descricao, modelo, marca, preco, fk_categoria, tipos, imagem) VALUES
-('Rumours - Fleetwood Mac', 'Álbum clássico', 'LP Vinyl', 'Master Sound', 599.00, 1, 'Internacional', 'IMG/81StMTXGhbL._UF1000,1000_QL80_.jpg'),
-('Discos Variados', 'Seleção de vinis importados', 'LP', 'Importado', 180.00, 1, 'Internacional', 'IMG/cb0dc409-c66c-45fd-b923-5675c6112a59.jpg'),
-('Acessórios de Som', 'Equipamentos de áudio', 'Acessório', 'Master Sound', 250.00, 2, 'Internacional', 'IMG/3787b60c-ab3e-441f-b9f1-1895e134a98a.png'),
-('Instrumentos Musicais', 'Instrumentos selecionados', 'Geral', 'Master Sound', 1200.00, 3, 'Internacional', 'IMG/630610bd-cb9d-427c-a3ee-1924b1500f24.png');
+ALTER TABLE produtos ADD COLUMN IF NOT EXISTS fk_categoria INTEGER;
+ALTER TABLE produtos ADD COLUMN IF NOT EXISTS estoque INTEGER NOT NULL DEFAULT 0;
 
--- Usuário Administrador padrão para login no painel
-INSERT INTO usuarios (nome, email, cpf, data_nascimento, senha) VALUES
-('Administrador', 'admin@mastersound.com', '00000000000', '2000-01-01', '123456');
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint WHERE conname = 'fk_produtos_categoria'
+    ) THEN
+        ALTER TABLE produtos
+        ADD CONSTRAINT fk_produtos_categoria
+        FOREIGN KEY (fk_categoria) REFERENCES categorias(id)
+        ON DELETE SET NULL;
+    END IF;
+END $$;
 
+-- =========================================================================
+-- USUÁRIO ADMINISTRADOR PADRÃO (CASO AINDA NÃO EXISTA)
+-- =========================================================================
 
--- Visualizar todos os registros das tabelas
-SELECT * FROM produtos ORDER BY id ASC;
-SELECT * FROM categorias ORDER BY id ASC;
-SELECT * FROM usuarios ORDER BY id ASC;
-
--- Atualizar dados de um produto
-UPDATE produtos 
-SET preco = 550.00 
-WHERE id = 7;
-
--- Excluir um registro específico
-DELETE FROM produtos WHERE id = 10;
+INSERT INTO usuarios (nome, email, cpf, data_nascimento, senha)
+SELECT 'Administrador', 'admin@mastersound.com', '000.000.000-00', '2000-01-01', '123456'
+WHERE NOT EXISTS (
+    SELECT 1 FROM usuarios WHERE email = 'admin@mastersound.com'
+);
